@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>渊海子平 - 八字命理分析系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: { 50: '#faf9f7', 100: '#f0ede8', 200: '#e0dbd2', 300: '#c9c2b5', 400: '#a89e8d', 500: '#8a7e6e', 600: '#6b5f4f', 700: '#4a3f32', 800: '#2d2419', 900: '#1a140e' },
+            cinnabar: { 400: '#e85a4f', 500: '#d64535', 600: '#b83a2c' },
+            gold: { 400: '#d4a843', 500: '#c49a3a', 600: '#a67e2e' },
+            jade: { 400: '#6b9e7c', 500: '#5a8a6a', 600: '#4a7358' },
+          },
+          fontFamily: {
+            serif: ['"Noto Serif SC"', 'serif'],
+            sans: ['"Noto Sans SC"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Noto Sans SC', sans-serif; background-color: #faf9f7; }
+    .ganzhi-card { transition: all 0.3s ease; }
+    .ganzhi-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+    .element-bar { transition: width 0.5s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.5s ease forwards; }
+    .pattern-tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; margin: 2px; }
+    .shensha-good { background: #e8f5e9; color: #2e7d32; }
+    .shensha-bad { background: #ffebee; color: #c62828; }
+    .shensha-neutral { background: #fff3e0; color: #e65100; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="bg-ink-800 text-ink-50 py-4 shadow-lg">
+      <div class="max-w-6xl mx-auto px-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-cinnabar-500 flex items-center justify-center text-white font-serif text-lg">八</div>
+          <div>
+            <h1 class="text-xl font-serif font-bold">渊海子平</h1>
+            <p class="text-xs text-ink-300">八字命理分析系统</p>
+          </div>
+        </div>
+        <button id="backBtn" class="text-sm px-4 py-2 bg-ink-700 hover:bg-ink-600 rounded-lg transition hidden">重新排盘</button>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-8">
+      <!-- Input Page -->
+      <div id="inputPage" class="max-w-lg mx-auto animate-fade-in">
+        <div class="bg-white rounded-2xl shadow-xl p-8 border border-ink-100">
+          <div class="text-center mb-8">
+            <h2 class="text-2xl font-serif font-bold text-ink-800 mb-2">八字排盘</h2>
+            <p class="text-ink-400 text-sm">输入出生信息，获取完整命理分析</p>
+          </div>
+
+          <form id="baziForm" class="space-y-5">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-ink-600 mb-1">性别</label>
+                <select id="gender" class="w-full px-3 py-2 border border-ink-200 rounded-lg focus:ring-2 focus:ring-cinnabar-400 focus:border-transparent">
+                  <option value="male">男</option>
+                  <option value="female">女</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-ink-600 mb-1">历法</label>
+                <select id="calendarType" class="w-full px-3 py-2 border border-ink-200 rounded-lg focus:ring-2 focus:ring-cinnabar-400 focus:border-transparent">
+                  <option value="solar">公历</option>
+                  <option value="lunar">农历</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="leapMonthDiv" class="hidden">
+              <label class="flex items-center gap-2 text-sm text-ink-600">
+                <input type="checkbox" id="isLeap" class="rounded border-ink-300 text-cinnabar-500 focus:ring-cinnabar-400" />
+                闰月（仅农历有效）
+              </label>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-ink-600 mb-1">子时流派</label>
+                <select id="sect" class="w-full px-3 py-2 border border-ink-200 rounded-lg focus:ring-2 focus:ring-cinnabar-400 focus:border-transparent">
+                  <option value="1">早子时（23:00归次日）</option>
+                  <option value="2">晚子时（23:00归当天）</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-ink-600 mb-1">出生城市（真太阳时）</label>
+                <select id="city" class="w-full px-3 py-2 border border-ink-200 rounded-lg focus:ring-2 focus:ring-cinnabar-400 focus:border-transparent">
+                  <option value="">不修正</option>
+                  <option value="北京">北京</option>
+                  <option value="上海">上海</option>
+                  <option value="广州">广州</option>
+                  <option value="深圳">深圳</option>
+                  <option value="成都">成都</option>
+                  <option value="重庆">重庆</option>
+                  <option value="杭州">杭州</option>
+                  <option value="南京">南京</option>
+                  <option value="武汉">武汉</option>
+                  <option value="西安">西安</option>
+                  <option value="天津">天津</option>
+                  <option value="长沙">长沙</option>
+                  <option value="苏州">苏州</option>
+                  <option value="郑州">郑州</option>
+                  <option value="青岛">青岛</option>
+                  <option value="沈阳">沈阳</option>
+                  <option value="哈尔滨">哈尔滨</option>
+                  <option value="长春">长春</option>
+                  <option value="大连">大连</option>
+                  <option value="济南">济南</option>
+                  <option value="昆明">昆明</option>
+                  <option value="贵阳">贵阳</option>
+                  <option value="南宁">南宁</option>
+                  <option value="兰州">兰州</option>
+                  <option value="太原">太原</option>
+                  <option value="合肥">合肥</option>
+                  <option value="南昌">南昌</option>
+                  <option value="福州">福州</option>
+                  <option value="厦门">厦门</option>
+                  <option value="海口">海口</option>
+                  <option value="石家庄">石家庄</option>
+                  <option value="呼和浩特">呼和浩特</option>
+                  <option value="乌鲁木齐">乌鲁木齐</option>
+                  <option value="拉萨">拉萨</option>
+                  <option value="银川">银川</option>
+                  <option value="西宁">西宁</option>
+                  <option value="香港">香港</option>
+                  <option value="台北">台北</option>
+                  <option value="澳门">澳门</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-ink-600 mb-1">年</label>
+                <input type="number" id="year" min="1900" max="2100" value="1990" class="w-full px-3 py-2 border border-ink-200 rounded-lg focus:ring-2 focus:ring-cinnabar-400" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-ink-600 mb-1">月</label>
+                <input type="number" id="month" min="1" max="12" value="6" class="w-full px-3 py-2 border border-ink-200 rounded-lg focus:ring-2 focus:ring-cinnabar-400" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-ink-600 mb-1">日</label>
+                <input type="number" id="day" min="1" max="31" value="15" class="w-full px-3 py-2 border border-ink-200 rounded-lg focus:ring-2 focus:ring-cinnabar-400" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-ink-600 mb-1">时 (0-23)</label>
+                <input type="number" id="hour" min="0" max="23" value="10" class="w-full px-3 py-2 border border-ink-200 rounded-lg focus:ring-2 focus:ring-cinnabar-400" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-ink-600 mb-1">分</label>
+                <input type="number" id="minute" min="0" max="59" value="0" class="w-full px-3 py-2 border border-ink-200 rounded-lg focus:ring-2 focus:ring-cinnabar-400" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-ink-600 mb-1">姓名（可选）</label>
+              <input type="text" id="name" placeholder="输入姓名" class="w-full px-3 py-2 border border-ink-200 rounded-lg focus:ring-2 focus:ring-cinnabar-400" />
+            </div>
+
+            <div id="errorMsg" class="text-cinnabar-500 text-sm bg-cinnabar-50 p-3 rounded-lg hidden"></div>
+
+            <button type="submit" id="submitBtn" class="w-full py-3 bg-cinnabar-500 hover:bg-cinnabar-600 text-white font-medium rounded-xl shadow-lg transition">
+              开始排盘
+            </button>
+          </form>
+        </div>
+
+        <div class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-ink-100 text-center">
+            <div class="text-2xl mb-2">&#128197;</div>
+            <div class="font-medium text-ink-700 text-sm">四柱排盘</div>
+            <div class="text-xs text-ink-400 mt-1">年月日时柱 + 胎元命宫</div>
+          </div>
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-ink-100 text-center">
+            <div class="text-2xl mb-2">&#11088;</div>
+            <div class="font-medium text-ink-700 text-sm">神煞分析</div>
+            <div class="text-xs text-ink-400 mt-1">30+种贵人凶煞</div>
+          </div>
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-ink-100 text-center">
+            <div class="text-2xl mb-2">&#127919;</div>
+            <div class="font-medium text-ink-700 text-sm">格局判断</div>
+            <div class="text-xs text-ink-400 mt-1">正格/特殊格局/外格</div>
+          </div>
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-ink-100 text-center">
+            <div class="text-2xl mb-2">&#128202;</div>
+            <div class="font-medium text-ink-700 text-sm">大运流年</div>
+            <div class="text-xs text-ink-400 mt-1">80年运势推演</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Page -->
+      <div id="resultPage" class="space-y-6 hidden"></div>
+    </main>
+
+    <footer class="bg-ink-100 py-4 mt-12 text-center text-ink-500 text-sm">
+      <p>基于《渊海子平》算法 | 仅供文化研究参考</p>
+    </footer>
+  </div>
+
+  <script>
+    const API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:8000' : '';
+
+    // HTML转义函数，防止XSS攻击
+    function esc(str) {
+      if (str == null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const ELEMENT_COLORS = {
+      '木': { bg: 'bg-green-100', text: 'text-green-800', bar: 'bg-green-500' },
+      '火': { bg: 'bg-red-100', text: 'text-red-800', bar: 'bg-red-500' },
+      '土': { bg: 'bg-yellow-100', text: 'text-yellow-800', bar: 'bg-yellow-600' },
+      '金': { bg: 'bg-gray-100', text: 'text-gray-800', bar: 'bg-gray-500' },
+      '水': { bg: 'bg-blue-100', text: 'text-blue-800', bar: 'bg-blue-500' },
+    };
+
+    const STEM_COLORS = {
+      '甲': 'text-green-700', '乙': 'text-green-600',
+      '丙': 'text-red-700', '丁': 'text-red-600',
+      '戊': 'text-yellow-700', '己': 'text-yellow-600',
+      '庚': 'text-gray-700', '辛': 'text-gray-600',
+      '壬': 'text-blue-700', '癸': 'text-blue-600',
+    };
+
+    function showInput() {
+      document.getElementById('inputPage').classList.remove('hidden');
+      document.getElementById('resultPage').classList.add('hidden');
+      document.getElementById('backBtn').classList.add('hidden');
+    }
+
+    function showResult() {
+      document.getElementById('inputPage').classList.add('hidden');
+      document.getElementById('resultPage').classList.remove('hidden');
+      document.getElementById('backBtn').classList.remove('hidden');
+    }
+
+    document.getElementById('backBtn').addEventListener('click', showInput);
+
+    // 历法切换时显示/隐藏闰月选项
+    document.getElementById('calendarType').addEventListener('change', function() {
+      const leapDiv = document.getElementById('leapMonthDiv');
+      if (this.value === 'lunar') {
+        leapDiv.classList.remove('hidden');
+      } else {
+        leapDiv.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('baziForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const errorDiv = document.getElementById('errorMsg');
+      btn.textContent = '计算中...';
+      btn.disabled = true;
+      errorDiv.classList.add('hidden');
+
+      const formData = {
+        year: parseInt(document.getElementById('year').value),
+        month: parseInt(document.getElementById('month').value),
+        day: parseInt(document.getElementById('day').value),
+        hour: parseInt(document.getElementById('hour').value),
+        minute: parseInt(document.getElementById('minute').value),
+        gender: document.getElementById('gender').value,
+        calendar_type: document.getElementById('calendarType').value,
+        is_leap: document.getElementById('isLeap').checked,
+        name: document.getElementById('name').value,
+        sect: parseInt(document.getElementById('sect').value),
+        city: document.getElementById('city').value,
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/api/bazi/calculate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData)
+        });
+        const data = await res.json();
+        if (data.success) {
+          renderResult(data.data);
+          showResult();
+        } else {
+          errorDiv.textContent = data.message || '计算失败';
+          errorDiv.classList.remove('hidden');
+        }
+      } catch (e) {
+        errorDiv.textContent = '网络错误，请确保后端服务已启动';
+        errorDiv.classList.remove('hidden');
+      }
+
+      btn.textContent = '开始排盘';
+      btn.disabled = false;
+    });
+
+    function renderResult(data) {
+      const fp = data.four_pillars;
+      const container = document.getElementById('resultPage');
+
+      let html = '';
+
+      // 四柱
+      const pillars = [
+        { label: '年柱', ...fp.year },
+        { label: '月柱', ...fp.month },
+        { label: '日柱', ...fp.day, isDay: true },
+        { label: '时柱', ...fp.hour },
+      ];
+      const extra = [fp.tai_yuan, fp.ming_gong, fp.shen_gong].filter(Boolean);
+
+      html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+        <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+          <span class="w-1 h-5 bg-cinnabar-500 rounded"></span>四柱八字
+        </h3>
+        <div class="grid grid-cols-4 gap-3">`;
+      pillars.forEach(p => {
+        const dayClass = p.isDay ? 'border-cinnabar-400 bg-cinnabar-50' : 'border-ink-100 bg-ink-50';
+        const hidden = p.hidden_stems ? p.hidden_stems.map(([s,t]) => `<span class="${STEM_COLORS[s]||''} mx-0.5">${esc(s)}</span>`).join('') : '';
+        html += `<div class="ganzhi-card rounded-xl p-4 text-center border-2 ${dayClass}">
+          <div class="text-xs text-ink-400 mb-2">${esc(p.label)}</div>
+          <div class="text-3xl font-serif font-bold mb-1">
+            <span class="${STEM_COLORS[p.stem]||''}">${esc(p.stem)}</span><span class="text-ink-700">${esc(p.branch)}</span>
+          </div>
+          <div class="text-xs text-ink-400">${esc(p.nayin)}</div>
+          ${hidden ? `<div class="mt-2 text-xs text-ink-500">藏: ${hidden}</div>` : ''}
+        </div>`;
+      });
+      html += `</div>`;
+      if (extra.length > 0) {
+        html += `<div class="flex gap-3 mt-3 justify-center">`;
+        extra.forEach(p => {
+          const label = p.position === '胎元' ? '胎元' : p.position === '身宫' ? '身宫' : '命宫';
+          html += `<div class="rounded-lg px-4 py-2 bg-ink-100 text-center">
+            <span class="text-xs text-ink-400">${esc(label)}</span>
+            <span class="ml-2 font-serif font-bold text-ink-700">${esc(p.ganzhi)}</span>
+            <span class="ml-1 text-xs text-ink-400">${esc(p.nayin)}</span>
+          </div>`;
+        });
+        html += `</div>`;
+      }
+      html += `</section>`;
+
+      // 真太阳时信息
+      if (data.true_solar_time) {
+        const tst = data.true_solar_time;
+        html += `<section class="bg-blue-50 rounded-2xl border border-blue-200 p-4 animate-fade-in">
+          <div class="flex items-center gap-2 text-sm text-blue-800">
+            <span class="font-medium">真太阳时修正</span>
+            ${tst.city ? `<span class="text-blue-600">${esc(tst.city)}</span>` : ''}
+          </div>
+          <div class="mt-2 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs text-blue-700">
+            <div>钟表时间: ${esc(tst.clock_time.substring(11, 16))}</div>
+            <div>真太阳时: ${esc(tst.true_solar_time.substring(11, 16))}</div>
+            <div>经度修正: ${esc(tst.longitude_correction_min)}分</div>
+            <div>均时差: ${esc(tst.equation_of_time_min)}分</div>
+          </div>
+        </section>`;
+      }
+
+      // 五行分析
+      if (data.element_analysis) {
+        const ea = data.element_analysis;
+        const counts = ea.counts;
+        const maxCount = Math.max(...Object.values(counts));
+        const scores = ea.scores || {};
+        const percentages = ea.percentages || {};
+        const maxPct = Math.max(...Object.values(percentages), 1);
+        html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+          <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-5 bg-gold-500 rounded"></span>五行分析
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <div class="flex items-center gap-2 mb-3">
+                <span class="text-sm text-ink-500">日主:</span>
+                <span class="font-bold text-ink-800">${esc(data.four_pillars.day_master)} (${esc(ea.day_master_element)})</span>
+                <span class="px-2 py-0.5 rounded-full text-xs ${ea.day_master_strength === '旺' || ea.day_master_strength === '偏旺' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}">${esc(ea.day_master_strength)}</span>
+              </div>
+              ${ea.support_pct ? `<div class="flex items-center gap-2 mb-3 text-xs">
+                <span class="text-green-600">支持力量: ${esc(ea.support_pct)}%</span>
+                <span class="text-red-600">反对力量: ${esc(ea.against_pct)}%</span>
+              </div>` : ''}
+              <div class="space-y-2">`;
+        Object.entries(percentages).forEach(([element, pct]) => {
+          const colors = ELEMENT_COLORS[element];
+          const score = scores[element] || 0;
+          const barPct = (pct / maxPct) * 100;
+          html += `<div class="flex items-center gap-3">
+            <span class="w-8 text-sm font-medium text-ink-600">${element}</span>
+            <div class="flex-1 h-6 bg-ink-100 rounded-full overflow-hidden">
+              <div class="h-full ${colors.bar} element-bar rounded-full flex items-center justify-end pr-2" style="width:${barPct}%"><span class="text-white text-xs font-bold">${pct}%</span></div>
+            </div>
+            <span class="text-xs text-ink-400 w-12 text-right">${score}</span>
+          </div>`;
+        });
+        html += `</div></div>
+            <div class="space-y-3">
+              <div class="bg-green-50 rounded-lg p-3 border border-green-200">
+                <div class="text-sm font-medium text-green-800 mb-1">喜用神</div>
+                <div class="flex gap-2">${ea.favorable_elements.map(e => `<span class="px-3 py-1 rounded-full text-sm font-medium ${ELEMENT_COLORS[e].bg} ${ELEMENT_COLORS[e].text}">${e}</span>`).join('')}</div>
+              </div>
+              <div class="bg-red-50 rounded-lg p-3 border border-red-200">
+                <div class="text-sm font-medium text-red-800 mb-1">忌神</div>
+                <div class="flex gap-2">${ea.unfavorable_elements.map(e => `<span class="px-3 py-1 rounded-full text-sm font-medium ${ELEMENT_COLORS[e].bg} ${ELEMENT_COLORS[e].text}">${e}</span>`).join('')}</div>
+              </div>
+              ${ea.missing_elements.length > 0 ? `<div class="bg-gray-50 rounded-lg p-3 border border-gray-200"><div class="text-sm font-medium text-gray-800 mb-1">缺失五行</div><div class="flex gap-2">${ea.missing_elements.map(e => `<span class="px-3 py-1 rounded-full text-sm font-medium bg-gray-200 text-gray-700">${e}</span>`).join('')}</div></div>` : ''}
+            </div>
+          </div>
+        </section>`;
+      }
+
+      // 格局
+      if (data.patterns && data.patterns.length > 0) {
+        html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+          <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-5 bg-jade-500 rounded"></span>格局分析
+          </h3>
+          <div class="flex flex-wrap gap-2">${data.patterns.map(p => `<div class="pattern-tag ${p.is_main ? 'bg-cinnabar-100 text-cinnabar-700 border border-cinnabar-300 font-bold' : 'bg-ink-100 text-ink-600'}">${esc(p.name)} ${p.is_main ? '(主格)' : ''}</div>`).join('')}</div>
+          ${data.patterns.filter(p => p.is_main).map(p => `<p class="mt-3 text-sm text-ink-600 leading-relaxed">${esc(p.description)}</p>`).join('')}
+        </section>`;
+      }
+
+      // 神煞
+      if (data.shensha && data.shensha.length > 0) {
+        html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+          <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-5 bg-gold-500 rounded"></span>神煞 (${data.shensha.length}个)
+          </h3>
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">${data.shensha.map(s => {
+            const cls = s.type === '贵人' ? 'shensha-good' : s.type === '凶煞' ? 'shensha-bad' : 'shensha-neutral';
+            return `<div class="rounded-lg px-3 py-2 text-sm ${cls}"><div class="font-medium">${esc(s.name)}</div><div class="text-xs opacity-75">${esc(s.position)}</div></div>`;
+          }).join('')}</div>
+        </section>`;
+      }
+
+      // 十神
+      if (data.ten_gods && data.ten_gods.length > 0) {
+        html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+          <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-5 bg-blue-500 rounded"></span>十神
+          </h3>
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">${data.ten_gods.map(tg => `<div class="bg-ink-50 rounded-lg px-3 py-2 text-sm"><span class="font-medium text-ink-700">${esc(tg.name)}</span><span class="text-ink-400 ml-2">${esc(tg.position)}</span></div>`).join('')}</div>
+        </section>`;
+      }
+
+      // 大运
+      if (data.luck_cycles && data.luck_cycles.length > 0) {
+        html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+          <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-5 bg-purple-500 rounded"></span>大运
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead><tr class="border-b border-ink-200"><th class="text-left py-2 px-3 text-ink-500">大运</th><th class="text-left py-2 px-3 text-ink-500">十神</th><th class="text-left py-2 px-3 text-ink-500">年龄</th><th class="text-left py-2 px-3 text-ink-500">年份</th></tr></thead>
+              <tbody>${data.luck_cycles.map(lc => `<tr class="border-b border-ink-50 hover:bg-ink-50"><td class="py-2 px-3 font-serif font-bold text-ink-700">${esc(lc.ganzhi)}</td><td class="py-2 px-3 text-ink-600">${esc(lc.ten_god)}</td><td class="py-2 px-3 text-ink-500">${esc(lc.start_age)}-${esc(lc.end_age)}岁</td><td class="py-2 px-3 text-ink-500">${esc(lc.start_year)}-${esc(lc.end_year)}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </section>`;
+      }
+
+      // 流年
+      if (data.annual_lucks && data.annual_lucks.length > 0) {
+        html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+          <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-5 bg-cyan-500 rounded"></span>流年
+          </h3>
+          <div class="flex flex-wrap gap-2">${data.annual_lucks.map(al => `<div class="bg-ink-50 rounded-lg px-3 py-2 text-center min-w-[80px]"><div class="font-serif font-bold text-ink-700">${esc(al.ganzhi)}</div><div class="text-xs text-ink-400">${esc(al.year)}年</div><div class="text-xs text-ink-500">${esc(al.age)}岁</div></div>`).join('')}</div>
+        </section>`;
+      }
+
+      // 六亲
+      if (data.six_relations) {
+        html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+          <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-5 bg-pink-500 rounded"></span>六亲分析
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${Object.entries(data.six_relations).map(([relation, info]) => `<div class="bg-ink-50 rounded-lg p-4"><div class="font-medium text-ink-700 mb-1">${esc(relation)}</div><div class="text-sm text-ink-500 leading-relaxed">${esc((info.analysis || '').substring(0, 120))}...</div></div>`).join('')}</div>
+        </section>`;
+      }
+
+      // 地支关系
+      if (data.branch_relations && data.branch_relations.length > 0) {
+        const typeColors = {
+          '三会': 'bg-purple-100 text-purple-700',
+          '三合': 'bg-indigo-100 text-indigo-700',
+          '六合': 'bg-green-100 text-green-700',
+          '相冲': 'bg-red-100 text-red-700',
+          '相刑': 'bg-orange-100 text-orange-700',
+          '自刑': 'bg-yellow-100 text-yellow-700',
+          '相害': 'bg-pink-100 text-pink-700',
+          '相破': 'bg-gray-100 text-gray-700',
+        };
+        html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+          <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-5 bg-amber-500 rounded"></span>地支关系
+          </h3>
+          <div class="space-y-2">${data.branch_relations.map(r => `<div class="flex items-start gap-3 p-3 rounded-lg ${typeColors[r.type] || 'bg-ink-50'}">
+            <span class="font-bold min-w-[3rem]">${esc(r.type)}</span>
+            <div><span class="font-medium">${esc(r.name)}</span><span class="text-sm ml-2 opacity-75">${esc(r.description)}</span></div>
+          </div>`).join('')}</div>
+        </section>`;
+      }
+
+      // 十二长生旺衰
+      if (data.twelve_stages && data.twelve_stages.stages) {
+        const strengthColors = {
+          '旺': 'text-red-600 font-bold',
+          '衰': 'text-blue-600',
+          '平': 'text-ink-500',
+        };
+        html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+          <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-5 bg-teal-500 rounded"></span>十二长生旺衰
+          </h3>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">${data.twelve_stages.stages.map(s => `<div class="text-center p-3 rounded-lg bg-ink-50">
+            <div class="text-xs text-ink-400">${esc(s.position)}</div>
+            <div class="font-serif font-bold text-ink-700 my-1">${esc(s.stem)}${esc(s.branch)}</div>
+            <div class="${strengthColors[s.strength] || ''}">${esc(s.stage)}</div>
+          </div>`).join('')}</div>
+          <div class="p-3 rounded-lg bg-teal-50 text-sm text-ink-600 leading-relaxed">${esc(data.twelve_stages.summary)}</div>
+        </section>`;
+      }
+
+      // 空亡分析
+      if (data.kong_wang && data.kong_wang.length > 0) {
+        html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+          <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-5 bg-gray-500 rounded"></span>空亡分析
+          </h3>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+            ${data.kong_wang.map(kw => `<div class="text-center p-3 rounded-lg ${kw.is_kong ? 'bg-red-50 border border-red-200' : 'bg-ink-50'}">
+              <div class="text-xs text-ink-400">${esc(kw.pillar)}</div>
+              <div class="font-serif font-bold text-ink-700 my-1">${esc(kw.ganzhi)}</div>
+              <div class="text-xs text-ink-500">${esc(kw.xun)}</div>
+              <div class="text-xs ${kw.is_kong ? 'text-red-600 font-bold' : 'text-ink-400'}">空: ${esc(kw.kong_wang.join(''))}</div>
+            </div>`).join('')}
+          </div>
+          ${data.kong_wang_checks && data.kong_wang_checks.length > 0 ? `<div class="space-y-2">${data.kong_wang_checks.map(kc => `<div class="p-2 rounded-lg bg-red-50 text-sm text-red-700">${esc(kc.pillar)}（${esc(kc.branch)}）落入日柱空亡：${esc(kc.meaning)}</div>`).join('')}</div>` : '<div class="text-sm text-ink-400">四柱地支均未落入日柱空亡</div>'}
+        </section>`;
+      }
+
+      // 命理赋文
+      if (data.classical_texts && data.classical_texts.length > 0) {
+        html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+          <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-5 bg-gold-500 rounded"></span>命理赋文
+          </h3>
+          <p class="text-xs text-ink-400 mb-4">以下赋文根据命盘特征智能匹配，出自《渊海子平》经典篇章</p>
+          <div class="space-y-4">${data.classical_texts.map(ct => `
+            <div class="border-l-4 border-gold-400 pl-4 py-2 bg-gold-50 rounded-r-lg">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="font-serif font-bold text-ink-800">${esc(ct.title)}</h4>
+                <span class="text-xs text-ink-400">${esc(ct.source)}</span>
+              </div>
+              ${ct.relevance ? `<div class="text-xs text-cinnabar-500 mb-2">${esc(ct.relevance)}</div>` : ''}
+              <div class="text-sm text-ink-700 leading-relaxed mb-2 font-serif" style="white-space: pre-line;">${esc(ct.original_text)}</div>
+              <div class="text-sm text-ink-500 leading-relaxed border-t border-ink-100 pt-2 mt-2">${esc(ct.interpretation)}</div>
+            </div>
+          `).join('')}</div>
+        </section>`;
+      }
+
+      // 总评
+      if (data.summary) {
+        html += `<section class="bg-white rounded-2xl shadow-lg border border-ink-100 p-6 animate-fade-in">
+          <h3 class="text-lg font-serif font-bold text-ink-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-5 bg-cinnabar-500 rounded"></span>命盘总评
+          </h3>
+          <div class="text-sm text-ink-600 leading-relaxed whitespace-pre-line">${esc(data.summary)}</div>
+        </section>`;
+      }
+
+      container.innerHTML = html;
+    }
+  </script>
+</body>
+</html>
